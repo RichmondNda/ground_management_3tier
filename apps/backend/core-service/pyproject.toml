@@ -1,0 +1,35 @@
+[project]
+name = "medd-core-service"
+version = "0.1.0"
+description = "Core FastAPI service for MEDD cotisations management"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.111",
+  "uvicorn[standard]",
+  "sqlalchemy[asyncio]>=2.0",
+  "asyncpg",
+  "alembic>=1.13",
+  "pydantic>=2.7",
+  "email-validator",  # requis pour EmailStr Pydantic
+  "pydantic-settings",
+  "python-jose[cryptography]",
+  "passlib[bcrypt]",
+  "redis>=5.0",
+  "httpx[http2]>=0.27",
+  "python-multipart",
+  "openpyxl",
+  "pandas",
+  "xhtml2pdf",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "pytest-asyncio",
+  "httpx",
+]
+
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+

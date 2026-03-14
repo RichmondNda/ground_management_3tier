@@ -1,0 +1,73 @@
+# MEDD - Stack complet (frontend + backend + Postgres + Redis)
+# Usage : docker compose up -d
+# Voir DOCKER.md pour la documentation.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: medd-postgres
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: medd
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meddpassword}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medd -d medd_core"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    container_name: medd-redis
+    ports:
+      - "6379:6379"
+
+  core-service:
+    build:
+      context: ./apps/backend/core-service
+      dockerfile: Dockerfile
+    image: medd-core-service:latest
+    container_name: medd-core-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql+asyncpg://medd:${POSTGRES_PASSWORD:-meddpassword}@postgres/medd_core
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-secret-key-very-long}
+      CORS_ORIGINS: http://localhost:3000,http://frontend:3000
+      ENVIRONMENT: production
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_NOM: ${ADMIN_NOM:-Administrateur MEDD}
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile
+      args:
+        NUXT_PUBLIC_API_BASE: http://localhost:8000/api/v1
+    image: medd-frontend:latest
+    container_name: medd-frontend
+    depends_on:
+      - core-service
+    environment:
+      NITRO_HOST: 0.0.0.0
+      NITRO_PORT: 3000
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:

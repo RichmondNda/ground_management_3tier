@@ -1,0 +1,9 @@
+{
+  "app": {
+    "title": "MEDD - Gestion des cotisations"
+  },
+  "auth": {
+    "loginTitle": "Connexion MEDD"
+  }
+}
+
